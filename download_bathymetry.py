@@ -149,10 +149,10 @@ def main():
         # elevation, variables, bathymetry, datasets,
         # and the root JSON structure (including attributes).
         gz.write(
-            ']},"attributes":'
-            '{"long_name":"Elevation relative to sea level",'
-            '"units":"m","source":"GEBCO"}}}}}}'
-        )
+    ']},"attributes":'
+    '{"long_name":"Elevation relative to sea level",'
+    '"units":"m","source":"GEBCO"}}}}'
+)
 
     TEMP_FILE.replace(OUTPUT_FILE)
 
