@@ -38,6 +38,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json.gz previous.json.gz
+          git add data.json.gz
+          if [ -f previous.json.gz ]; then
+            git add previous.json.gz
+          fi
           git diff --cached --quiet || git commit -m "Update Copernicus marine data"
           git push
