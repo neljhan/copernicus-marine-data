@@ -25,6 +25,32 @@ OUTPUT_FILE = Path("bathymetry.json.gz")
 TEMP_FILE = Path("bathymetry.json.gz.tmp")
 
 
+def validate_gzip_json(filepath):
+
+    print("Validating compressed JSON...")
+
+    with gzip.open(filepath, "rt", encoding="utf-8") as gz:
+        data = json.load(gz)
+
+    bathy = data["datasets"]["bathymetry"]
+    elevation = bathy["variables"]["elevation"]
+    dimensions = bathy["dimensions"]
+
+    if len(elevation["values"]) != dimensions["lat"]:
+        raise ValueError("Latitude dimension mismatch")
+
+    if any(
+        len(row) != dimensions["lon"]
+        for row in elevation["values"]
+    ):
+        raise ValueError("Longitude dimension mismatch")
+
+    if "attributes" not in bathy:
+        raise ValueError("Missing bathymetry attributes")
+
+    print("JSON VALIDATION SUCCESSFUL")
+
+
 def main():
 
     print("GEBCO BATHYMETRY DOWNLOADER")
@@ -93,6 +119,8 @@ def main():
         )
     }
 
+    print("Writing compressed JSON...")
+
     with gzip.open(
         TEMP_FILE,
         "wt",
@@ -106,6 +134,7 @@ def main():
         gz.write(',"datasets":{"bathymetry":{')
 
         gz.write('"dimensions":')
+
         json.dump(
             {"lat": len(lat), "lon": len(lon)},
             gz,
@@ -138,33 +167,52 @@ def main():
 
             for value in row:
 
-                if np.ma.is_masked(value) or int(value) == -32768:
+                if np.ma.is_masked(value):
                     values.append(None)
+
+                elif not np.isfinite(value):
+                    values.append(None)
+
                 else:
-                    values.append(int(value))
+                    value = int(value)
+
+                    if value == -32768:
+                        values.append(None)
+                    else:
+                        values.append(value)
 
             json.dump(values, gz, separators=(",", ":"))
 
-        # FIXED: Six closing braces are required to close
-        # elevation, variables, bathymetry, datasets,
-        # and the root JSON structure (including attributes).
+        # Close values, elevation and variables.
+        # Attributes belong inside bathymetry.
+
         gz.write(
-    ']},"attributes":'
-    '{"long_name":"Elevation relative to sea level",'
-    '"units":"m","source":"GEBCO"}}}}'
-)
+            ']}},"attributes":'
+            '{"long_name":"Elevation relative to sea level",'
+            '"units":"m","source":"GEBCO"}}}}'
+        )
+
+    print("Checking output file...")
+
+    validate_gzip_json(TEMP_FILE)
 
     TEMP_FILE.replace(OUTPUT_FILE)
 
+    print()
     print("DOWNLOAD COMPLETED")
     print("Output:", OUTPUT_FILE)
     print("Grid:", len(lat), "x", len(lon))
+    print("Compressed size:", OUTPUT_FILE.stat().st_size, "bytes")
 
 
 if __name__ == "__main__":
+
     try:
         main()
+
     except Exception:
+
         if TEMP_FILE.exists():
             TEMP_FILE.unlink()
+
         raise
