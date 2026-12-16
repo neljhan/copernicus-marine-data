@@ -4,7 +4,7 @@ import gzip
 import shutil
 import tempfile
 from pathlib import Path
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import numpy as np
 import xarray as xr
@@ -18,15 +18,14 @@ import copernicusmarine
 USERNAME = os.environ["COPERNICUS_USERNAME"]
 PASSWORD = os.environ["COPERNICUS_PASSWORD"]
 
-# Default date: yesterday (UTC).
+# Default date: TODAY (UTC).
 # Can be overridden using DOWNLOAD_DATE environment variable.
 DOWNLOAD_DATE = os.getenv(
     "DOWNLOAD_DATE",
-    (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d")
+    datetime.now(timezone.utc).strftime("%Y-%m-%d")
 )
 
 # Default geographic coverage.
-# These values can be changed for other fishing regions.
 MIN_LAT = float(os.getenv("MIN_LAT", "-14"))
 MAX_LAT = float(os.getenv("MAX_LAT", "2"))
 MIN_LON = float(os.getenv("MIN_LON", "141"))
@@ -58,7 +57,6 @@ datetime.strptime(DOWNLOAD_DATE, "%Y-%m-%d")
 
 # ============================================================
 # COPERNICUS DATASETS
-# Same dataset IDs and variables as the Electron project.
 # ============================================================
 
 DATASETS = {
