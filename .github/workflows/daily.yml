@@ -77,6 +77,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add papua/data.json.gz philippines/data.json.gz
+          if [ -f papua/data.json.gz ]; then
+            git add papua/data.json.gz
+          fi
+          if [ -f philippines/data.json.gz ]; then
+            git add philippines/data.json.gz
+          fi
           git diff --cached --quiet || git commit -m "Update Copernicus marine data - papua and philippines"
           git push
