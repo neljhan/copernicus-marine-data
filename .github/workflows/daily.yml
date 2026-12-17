@@ -5,21 +5,19 @@ on:
       min_lat:
         description: 'Min Lat'
         required: false
-        default: '5'
+        default: '-14'
       max_lat:
         description: 'Max Lat'
         required: false
-        default: '8'
+        default: '2'
       min_lon:
         description: 'Min Lon'
         required: false
-        default: '125'
+        default: '141'
       max_lon:
         description: 'Max Lon'
         required: false
-        default: '128'
-  schedule:
-    - cron: "0 22 * * *"
+        default: '160'
 permissions:
   contents: write
 jobs:
