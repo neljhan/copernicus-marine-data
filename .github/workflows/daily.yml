@@ -1,54 +1,91 @@
 name: Copernicus Marine Daily Download
+
 on:
+  schedule:
+    - cron: '30 0 * * *'
   workflow_dispatch:
     inputs:
-      min_lat:
-        description: 'Min Lat'
-        required: false
-        default: '-14'
-      max_lat:
-        description: 'Max Lat'
-        required: false
-        default: '2'
-      min_lon:
-        description: 'Min Lon'
-        required: false
-        default: '141'
-      max_lon:
-        description: 'Max Lon'
-        required: false
-        default: '160'
+      region:
+        description: 'Region'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - papua
+          - philippines
+
 permissions:
   contents: write
+
 jobs:
   download:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+
       - name: Download Copernicus data
         env:
           COPERNICUS_USERNAME: ${{ secrets.COPERNICUS_USERNAME }}
           COPERNICUS_PASSWORD: ${{ secrets.COPERNICUS_PASSWORD }}
-          MIN_LAT: ${{ inputs.min_lat }}
-          MAX_LAT: ${{ inputs.max_lat }}
-          MIN_LON: ${{ inputs.min_lon }}
-          MAX_LON: ${{ inputs.max_lon }}
         run: |
-          python download.py
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            REGIONS="papua philippines"
+          elif [ "${{ inputs.region }}" = "all" ]; then
+            REGIONS="papua philippines"
+          else
+            REGIONS="${{ inputs.region }}"
+          fi
+
+          for REGION in $REGIONS; do
+            echo "Downloading region: $REGION"
+
+            if [ "$REGION" = "papua" ]; then
+              export MIN_LAT=-15
+              export MAX_LAT=3
+              export MIN_LON=140
+              export MAX_LON=164
+            elif [ "$REGION" = "philippines" ]; then
+              export MIN_LAT=3
+              export MAX_LAT=22
+              export MIN_LON=113
+              export MAX_LON=130
+            else
+              echo "Unknown region: $REGION"
+              exit 1
+            fi
+
+            python download.py
+
+            mkdir -p "$REGION"
+            mv data.json.gz "$REGION/data.json.gz"
+            if [ -f previous.json.gz ]; then
+              mv previous.json.gz "$REGION/previous.json.gz"
+            fi
+          done
+
       - name: Save downloaded data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json.gz
-          if [ -f previous.json.gz ]; then git add previous.json.gz; fi
-          git diff --cached --quiet || git commit -m "Update Copernicus marine data"
+          git add papua/data.json.gz philippines/data.json.gz
+          if [ -f papua/previous.json.gz ]; then
+            git add papua/previous.json.gz
+          fi
+          if [ -f philippines/previous.json.gz ]; then
+            git add philippines/previous.json.gz
+          fi
+          git diff --cached --quiet || git commit -m "Update Copernicus marine data - papua and philippines"
           git push
