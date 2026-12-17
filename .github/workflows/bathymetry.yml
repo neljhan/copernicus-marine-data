@@ -3,22 +3,15 @@ name: Manual GEBCO Bathymetry Download
 on:
   workflow_dispatch:
     inputs:
-      min_lat:
-        description: "Minimum latitude"
+      region:
+        description: 'Region'
         required: true
-        default: "-14"
-      max_lat:
-        description: "Maximum latitude"
-        required: true
-        default: "2"
-      min_lon:
-        description: "Minimum longitude"
-        required: true
-        default: "141"
-      max_lon:
-        description: "Maximum longitude"
-        required: true
-        default: "160"
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - papua
+          - philippines
 
 permissions:
   contents: write
@@ -43,23 +36,45 @@ jobs:
           pip install numpy xarray pydap
 
       - name: Download GEBCO
-        env:
-          MIN_LAT: ${{ inputs.min_lat }}
-          MAX_LAT: ${{ inputs.max_lat }}
-          MIN_LON: ${{ inputs.min_lon }}
-          MAX_LON: ${{ inputs.max_lon }}
-        run: python download_bathymetry.py
+        run: |
+          if [ "${{ inputs.region }}" = "all" ]; then
+            REGIONS="papua philippines"
+          else
+            REGIONS="${{ inputs.region }}"
+          fi
+
+          for REGION in $REGIONS; do
+            echo "Downloading bathymetry region: $REGION"
+
+            if [ "$REGION" = "papua" ]; then
+              export MIN_LAT=-15
+              export MAX_LAT=3
+              export MIN_LON=140
+              export MAX_LON=164
+            elif [ "$REGION" = "philippines" ]; then
+              export MIN_LAT=3
+              export MAX_LAT=22
+              export MIN_LON=113
+              export MAX_LON=130
+            else
+              echo "Unknown region: $REGION"
+              exit 1
+            fi
+
+            python download_bathymetry.py
+
+            mkdir -p "$REGION"
+            mv bathymetry.json.gz "$REGION/bathymetry.json.gz"
+          done
 
       - name: Save bathymetry to repository
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add bathymetry.json.gz
-
+          git add papua/bathymetry.json.gz philippines/bathymetry.json.gz
           if git diff --cached --quiet; then
             echo "No changes detected."
           else
-            git commit -m "Update GEBCO bathymetry"
+            git commit -m "Update GEBCO bathymetry - papua and philippines"
             git push
           fi
