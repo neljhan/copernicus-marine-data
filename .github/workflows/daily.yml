@@ -71,9 +71,6 @@ jobs:
 
             mkdir -p "$REGION"
             mv data.json.gz "$REGION/data.json.gz"
-            if [ -f previous.json.gz ]; then
-              mv previous.json.gz "$REGION/previous.json.gz"
-            fi
           done
 
       - name: Save downloaded data
@@ -81,11 +78,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add papua/data.json.gz philippines/data.json.gz
-          if [ -f papua/previous.json.gz ]; then
-            git add papua/previous.json.gz
-          fi
-          if [ -f philippines/previous.json.gz ]; then
-            git add philippines/previous.json.gz
-          fi
           git diff --cached --quiet || git commit -m "Update Copernicus marine data - papua and philippines"
           git push
