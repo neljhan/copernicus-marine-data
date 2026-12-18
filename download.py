@@ -3,7 +3,7 @@ import json
 import gzip
 import tempfile
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 import numpy as np
 import xarray as xr
@@ -16,11 +16,12 @@ import copernicusmarine
 USERNAME = os.environ["COPERNICUS_USERNAME"]
 PASSWORD = os.environ["COPERNICUS_PASSWORD"]
 
-# Default date: TODAY (UTC).
+# Default date: TODAY (Philippines, UTC+8).
 # Can be overridden using DOWNLOAD_DATE environment variable.
+PH_TZ = timezone(timedelta(hours=8))
 DOWNLOAD_DATE = os.getenv(
     "DOWNLOAD_DATE",
-    datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    datetime.now(PH_TZ).strftime("%Y-%m-%d")
 )
 
 # Default geographic coverage.
@@ -108,17 +109,14 @@ def convert_value(value):
     if isinstance(value, (list, tuple)):
         return [convert_value(v) for v in value]
 
-    if value is None or isinstance(value, (str, int, bool)):
-        return value
-
-    if isinstance(value, (list, tuple)):
-        return [convert_value(v) for v in value]
-
     if isinstance(value, dict):
         return {
             str(k): convert_value(v)
             for k, v in value.items()
         }
+
+    if value is None or isinstance(value, (str, int, bool)):
+        return value
 
     return str(value)
 
@@ -156,7 +154,7 @@ def main():
     print("========================================")
     print("COPERNICUS MARINE DATA DOWNLOADER")
     print("========================================")
-    print("Date:", DOWNLOAD_DATE)
+    print("Date (Philippines):", DOWNLOAD_DATE)
     print("Latitude:", MIN_LAT, "to", MAX_LAT)
     print("Longitude:", MIN_LON, "to", MAX_LON)
     print("Depth:", MIN_DEPTH, "to", MAX_DEPTH)
